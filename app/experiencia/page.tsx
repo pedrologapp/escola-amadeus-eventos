@@ -3,24 +3,24 @@ import Image from "next/image";
 import localFont from "next/font/local";
 import { BookOpen, MapPin, MessageCircle } from "lucide-react";
 import { CONTATO } from "@/lib/folder-config";
-import { Inscricao } from "./inscricao";
 
 const letra = localFont({ src: [{ path: "../../lib/fontes/arquivos/caveat-600-700.woff2", weight: "600 700", style: "normal" }] }); // Caveat, guardada aqui (antes vinha do Google na publicação)
 const serifa = localFont({ src: [{ path: "../../lib/fontes/arquivos/fraunces-600-700-italic.woff2", weight: "600 700", style: "italic" }, { path: "../../lib/fontes/arquivos/fraunces-600-700.woff2", weight: "600 700", style: "normal" }] }); // Fraunces, guardada aqui (antes vinha do Google na publicação)
 
 export const metadata: Metadata = {
-  title: "Experiência Amadeus · sábado, 28 de novembro, 14h",
-  description: "Venha viver um dia dentro da nossa escola junto com seu filho ou sua filha. Gratuito. Inscreva-se.",
+  title: "Centro Educacional Amadeus",
+  description: "Conheça a escola por dentro: as etapas, o material, os projetos e os espaços.",
   openGraph: {
-    title: "Experiência Amadeus · sábado, 28/11, às 14h",
-    description: "Venha viver um dia dentro da nossa escola junto com seu filho ou sua filha. É gratuito: inscreva-se.",
-    images: [{ url: "https://eventos.escolaamadeus.com/materiais/experiencia-convite.png", width: 1100, height: 1556 }],
+    title: "Centro Educacional Amadeus",
+    description: "Conheça a escola por dentro: as etapas, o material, os projetos e os espaços.",
+    images: [{ url: "https://eventos.escolaamadeus.com/logo-amadeus.png" }],
     type: "website",
   },
 };
 
 /**
  * Experiência Amadeus (06/10/2026): página de inscrição divulgada no post das redes sociais.
+ * 30/11/2026 (pedido do Pedro): edições ENCERRADAS; a página não convida mais (sem data, sem inscrição, prévia neutra). A inscrição está em ./inscricao.tsx.
  * Link: eventos.escolaamadeus.com/experiencia. As inscrições caem na lista da Experiência
  * (admin → Rematrícula 2027 → Experiência Amadeus), com origem "inscrição pelo site".
  */
@@ -28,28 +28,16 @@ export default function ExperienciaPage() {
   return (
     <main className="min-h-screen overflow-x-hidden bg-[#FAF7F0] px-4 pb-12 pt-5">
       <div className="mx-auto max-w-md">
-        {/* em cima, já à vista: quem é, quando, e o formulário (06/10: o Pedro quer o lugar de preencher logo ao abrir) */}
         <div className="flex items-center gap-3">
           <Image src="/folder/marca-30-anos.png" alt="Centro Educacional Amadeus, 30 anos" width={52} height={57} priority />
           <div>
-            <p className="text-[11px] font-bold tracking-[0.2em] text-[#B07A12]">VOCÊ ESTÁ CONVIDADO</p>
             <h1 className={`${serifa.className} text-[26px] font-bold leading-tight text-[#1B3B7C]`}>Experiência <i>Amadeus</i></h1>
           </div>
         </div>
-        <p className={`${letra.className} mt-2 text-[24px] font-bold leading-tight text-[#1B3B7C]`}>
-          Sábado, <span className="bg-[linear-gradient(transparent_55%,#FFD66B_55%)]">28 de novembro, às 14h</span> · gratuito
+        <p className={`${letra.className} mt-3 text-[24px] font-bold leading-tight text-[#1B3B7C]`}>As inscrições foram encerradas.</p>
+        <p className="mt-2 text-[15px] leading-relaxed text-[#3E4A61]">
+          Obrigado a todas as famílias que vieram viver a Experiência Amadeus com a gente. Quer conhecer a escola? Fale com a gente pelo WhatsApp.
         </p>
-
-        <Inscricao />
-
-        <p className="mt-8 text-[15px] leading-relaxed text-[#3E4A61]">
-          Venha viver um dia dentro da nossa escola, <b className="text-[#1B3B7C]">junto com seu filho ou sua filha</b>, e sentir na prática um pouco do que ele vai viver aqui.
-        </p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {["Educação Infantil", "Fundamental 1", "Fundamental 2"].map((s) => (
-            <span key={s} className="rounded-full border-2 border-[#1B3B7C] px-3 py-1 text-xs font-bold text-[#1B3B7C]">{s}</span>
-          ))}
-        </div>
 
         {/* o folder da escola, sem os valores (/conheca) */}
         <a href="/conheca" target="_blank" className="mt-6 flex items-center gap-4 rounded-3xl bg-[#1B3B7C] p-5 text-white shadow-sm">
@@ -69,7 +57,7 @@ export default function ExperienciaPage() {
           </span>
         </a>
         <a
-          href={`https://wa.me/${CONTATO.whatsapp}?text=${encodeURIComponent("Olá! Vi o convite da Experiência Amadeus e tenho uma dúvida.")}`}
+          href={`https://wa.me/${CONTATO.whatsapp}?text=${encodeURIComponent("Olá! Gostaria de conhecer a escola.")}`}
           target="_blank"
           className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#25D366] py-4 text-base font-bold text-white shadow-sm"
         >
