@@ -134,11 +134,6 @@
 .ca-fim img { width: 900px; margin-top: 50px; }
 
 /* ===== as barrinhas do alto, como nos Stories ===== */
-#ca-barras { position: absolute; left: 96px; right: 96px; top: 40px; height: 6px; display: flex; gap: 8px; z-index: 6; mix-blend-mode: difference; }
-#ca-barras i { flex: 1; background: rgba(255,255,255,.28); position: relative; overflow: hidden; }
-#ca-barras i b { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: #fff; transform: scaleX(0); transform-origin: 0 50%; }
-#ca-barras i.foi b { transform: scaleX(1); }
-#ca-barras i.vez b { animation: ca-risca linear both; }
 
 /* ===== o rodapé: hora grande, data e frases, Canal A e a logo da escola ===== */
 #ca-rodape { position: absolute; left: 0; top: 960px; width: 1920px; height: 120px; z-index: 7; background: var(--noite); color: var(--branco); display: flex; align-items: center; padding: 0 96px; gap: 40px; }

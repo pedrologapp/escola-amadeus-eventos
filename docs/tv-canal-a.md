@@ -11,7 +11,7 @@ A TV é um Reels da escola, e não um slide: cartazes de cor cheia, uma ideia po
 - A logo da escola não muda, não é redesenhada e não é cortada. O Canal A nunca aparece sozinho.
 
 ## 2. A grade de toda tela (1920 x 1080)
-- **No alto:** as barrinhas, como nos Stories. Uma por tela da volta; a da vez vai enchendo.
+- **No alto:** nada. Sem barrinhas de Stories nem traços (Pedro, 01/12/2026: "não gosto desses traços em cima").
 - **Rótulo:** pequeno, na letra larga, com um traço embaixo, no canto de cima à esquerda ("Você sabia?", "Próximo evento").
 - **Uma frase ou um número grande:** é o que a pessoa lê de longe. Só um por tela.
 - **Um apoio:** uma linha na letra fina (a data, a turma, o lugar). No máximo mais uma nota curta.

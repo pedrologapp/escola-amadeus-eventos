@@ -11,7 +11,7 @@ import "./canal-a.css";
  * Canal A: o visual novo da TV (Pedro, 01/12/2026: "Amei!", sobre a proposta V2-B). Guia visual: docs/tv-canal-a.md.
  * Mesmo roteiro, mesma ordem e mesmo sorteio da TV de sempre (daVolta, em player.tsx); aqui muda só o desenho:
  * cartazes de cor cheia, um rótulo pequeno, uma frase ou número grande e um apoio; fotos da escola em azul; os raios
- * do brasão no fundo; barrinhas no alto; e as passagens (o facho que sai da logo, o mergulho, a régua).
+ * do brasão no fundo; nada no alto; e as passagens (o facho que sai da logo, o mergulho, a régua).
  * Liga com ?visual=canal-a. Enquanto o Pedro não aprovar, o visual antigo (player.tsx) continua o padrão.
  */
 
@@ -624,10 +624,7 @@ export function PlayerCanalA({ roteiro, previa, congelada = null }: { roteiro: R
           {cenas.map((c, i) => (i === atual || i === saindo ? (
             <CenaCanalA key={`${roteiro.atualizado}:${c.chave}:${i === atual ? volta : "sai"}`} cena={c} hora={hora} entra={i === atual ? entra : null} sai={i === saindo} saiMergulho={i === saindo && entra === "mergulho"} />
           ) : null))}
-          {/* as barrinhas do alto: uma por tela da volta */}
-          <div id="ca-barras">
-            {cenas.map((c, i) => <i key={`${c.chave}:${i === atual ? volta : ""}`} className={i < atual ? "foi" : i === atual ? "vez" : ""}><b style={i === atual ? { animationDuration: `${c.segundos}s` } : undefined} /></i>)}
-          </div>
+          {/* sem as barrinhas do alto (Pedro, 01/12/2026: "não gosto desses traços em cima") */}
           <footer id="ca-rodape">
             <div className="h">{agora ? agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : ""}</div>
             <div className="d">
