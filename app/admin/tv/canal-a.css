@@ -1,0 +1,149 @@
+/* Canal A: o visual novo da TV (Pedro, 01/12/2026, a partir da proposta V2-B). Guia: docs/tv-canal-a.md.
+   Liga com ?visual=canal-a; o visual antigo (tv.css) continua o padrão. Só CSS próprio, sem Tailwind e sem recursos
+   novos de CSS (a TV da recepção pode ter navegador antigo); movimento só com transform, opacity e clip-path. */
+@font-face { font-family: CaForte; src: url(/fonts/marca/ralton-black.otf); font-display: swap; }
+@font-face { font-family: CaLarga; src: url(/fonts/marca/scrib-sans.otf); font-display: swap; }
+@font-face { font-family: CaTexto; src: url(/fonts/tv/dm-sans-var.woff2) format("woff2"); font-weight: 100 1000; font-display: swap; }
+@font-face { font-family: CaFina; src: url(/fonts/Fraunces-500-italic.woff); font-style: italic; font-display: swap; }
+
+.ca-tela, .ca-tela * { box-sizing: border-box; margin: 0; padding: 0; }
+.ca-tela { position: fixed; inset: 0; background: #000; overflow: hidden; }
+.ca-tela.cheia { cursor: none; }
+.ca-tela.previa { position: absolute; }
+#ca-palco { position: absolute; width: 1920px; height: 1080px; overflow: hidden; background: #06122E; font-family: CaTexto, "DM Sans", sans-serif; font-weight: 500;
+  --noite: #06122E; --marinho: #0A2A6B; --royal: #0A5FC4; --amarelo: #FBB10E; --branco: #F7F3EE; --ceu: #8EC5FF; }
+
+/* ===== a cena: um cartaz de cor cheia ===== */
+.ca-cena { position: absolute; left: 0; top: 0; width: 1920px; height: 960px; overflow: hidden; z-index: 2; background: var(--marinho); color: var(--branco);
+  --acento: var(--amarelo); --apoio: var(--ceu); --raio: rgba(255,255,255,.07); }
+.ca-cena.sai { z-index: 1; }
+.ca-cena.sai-mergulho { animation: ca-mergulha 1s cubic-bezier(.75,0,.9,.55) both; transform-origin: 30% 55%; }
+@keyframes ca-mergulha { to { transform: scale(3.2); } }
+.ca-cena.cor-noite { background: var(--noite); }
+.ca-cena.cor-royal { background: var(--royal); --apoio: var(--amarelo); }
+.ca-cena.cor-amarelo { background: var(--amarelo); color: var(--marinho); --acento: var(--branco); --apoio: var(--royal); --raio: rgba(10,42,107,.05); }
+.ca-cena.cor-branco { background: var(--branco); color: var(--marinho); --acento: var(--royal); --apoio: var(--royal); --raio: rgba(10,42,107,.05); }
+/* o fundo: os raios do brasão, tom sobre tom, saindo do canto da logo */
+.ca-raios i { position: absolute; left: 0; top: 0; width: 1920px; height: 960px; background: var(--raio); }
+.ca-raios i:first-child { -webkit-clip-path: polygon(1700px 960px, -1430px 295px, -822px -1010px); clip-path: polygon(1700px 960px, -1430px 295px, -822px -1010px); }
+.ca-raios i:last-child { -webkit-clip-path: polygon(1700px 960px, -357px -1491px, 818px -2116px); clip-path: polygon(1700px 960px, -357px -1491px, 818px -2116px); }
+.ca-passa { position: absolute; z-index: 5; top: 0; left: 0; width: 110px; height: 960px; background: var(--amarelo); color: var(--marinho); }
+.ca-passa:before { content: ""; position: absolute; left: 0; top: 0; width: 46px; height: 960px; background-image: repeating-linear-gradient(0deg, currentColor 0, currentColor 4px, transparent 4px, transparent 40px); }
+.ca-passa:after { content: ""; position: absolute; left: 0; top: 0; width: 74px; height: 960px; background-image: repeating-linear-gradient(0deg, currentColor 0, currentColor 6px, transparent 6px, transparent 200px); }
+
+/* ===== as peças de toda tela: rótulo, frase grande, apoio ===== */
+.ca-selo { position: absolute; left: 96px; top: 96px; z-index: 3; font: 28px CaLarga, sans-serif; letter-spacing: .24em; text-transform: uppercase; white-space: nowrap; color: var(--acento); }
+.cor-amarelo .ca-selo, .cor-branco .ca-selo { color: var(--marinho); }
+.ca-selo:after { content: ""; display: block; width: 120px; height: 6px; background: currentColor; margin-top: 16px; }
+.ca-col { position: absolute; left: 96px; top: 190px; bottom: 40px; width: 1728px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; z-index: 3; }
+.ca-col.com-foto { width: 1010px; }
+.ca-col.centro { align-items: center; text-align: center; }
+.ca-linha { display: flex; align-items: center; gap: 56px; }
+.ca-g { font-family: CaForte, sans-serif; text-transform: uppercase; line-height: 1.02; font-weight: normal; }
+.ca-g b { font-weight: normal; color: var(--acento); }
+.ca-g.acento { color: var(--acento); }
+.ca-apoio { font: italic 64px/1.2 CaFina, Georgia, serif; color: var(--apoio); margin-top: 26px; max-width: 1560px; }
+.ca-apoio b { font-weight: normal; color: var(--acento); white-space: nowrap; }
+.cor-branco .ca-apoio b, .cor-amarelo .ca-apoio b { color: var(--marinho); }
+.ca-nota { font: 34px CaLarga, sans-serif; letter-spacing: .16em; text-transform: uppercase; margin-top: 30px; color: var(--acento); }
+.cor-amarelo .ca-nota { color: var(--marinho); }
+.ca-traco { width: 420px; height: 12px; background: var(--amarelo); margin-top: 26px; transform-origin: 0 50%; animation: ca-risca .6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--d, 0) * 1s); }
+.cor-amarelo .ca-traco { background: var(--marinho); }
+.ca-num { font: 460px/1 CaForte, sans-serif; color: var(--acento); white-space: nowrap; padding-top: 34px; margin-bottom: -10px; }
+.ca-foto { position: absolute; right: 0; top: 0; width: 760px; height: 960px; background-size: cover; background-position: center; z-index: 2; }
+.ca-foto.estreita { width: 620px; }
+.ca-foto.esq { right: auto; left: 0; width: 700px; }
+.ca-foto.pb { filter: grayscale(1) contrast(1.08); }
+.ca-foto.inteira { background-size: contain; background-repeat: no-repeat; right: 72px; top: 150px; width: 800px; height: 760px; }
+.ca-regua { position: absolute; left: 0; bottom: 0; width: 1920px; height: 34px; opacity: .5; color: var(--apoio); background-image: repeating-linear-gradient(90deg, currentColor 0, currentColor 4px, transparent 4px, transparent 48px); }
+
+/* ===== as chegadas (nada entra pronto) ===== */
+.ca-chega { animation: ca-chega .75s cubic-bezier(.2,1.25,.3,1) both; animation-delay: calc(var(--d, 0) * 1s); }
+.ca-sobe { animation: ca-sobe .8s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--d, 0) * 1s); }
+.ca-surge { animation: ca-surge .9s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--d, 0) * 1s); }
+.ca-esq { animation-name: ca-surge-esq; }
+@keyframes ca-chega { from { opacity: 0; transform: scale(.35); } to { opacity: 1; transform: scale(1); } }
+@keyframes ca-sobe { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+@keyframes ca-surge { from { opacity: 0; transform: translateX(200px); } to { opacity: 1; transform: none; } }
+@keyframes ca-surge-esq { from { opacity: 0; transform: translateX(-200px); } to { opacity: 1; transform: none; } }
+@keyframes ca-risca { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.ca-pulo { animation: ca-pulo .16s ease-out; }
+@keyframes ca-pulo { from { transform: translateY(-28px); } to { transform: none; } }
+
+/* ===== o farol como tempero: a luz que sai da logo e acende a resposta; o holofote do Parabéns ===== */
+.ca-luz { position: absolute; left: 0; top: 0; width: 1920px; height: 960px; z-index: 1; transform-origin: 1700px 960px;
+  background: radial-gradient(circle 1700px at 1700px 960px, rgba(255,209,92,.5), rgba(255,209,92,.1) 70%, rgba(255,209,92,0));
+  -webkit-clip-path: polygon(1700px 960px, -1300px 432px, 105px -1310px); clip-path: polygon(1700px 960px, -1300px 432px, 105px -1310px);
+  animation: ca-acende 1s cubic-bezier(.3,1.2,.4,1) both; animation-delay: calc(var(--d, 0) * 1s); }
+@keyframes ca-acende { from { opacity: 0; transform: rotate(-70deg); } to { opacity: 1; transform: none; } }
+.ca-holo { position: absolute; left: 0; top: 0; width: 1920px; height: 960px; z-index: 1; transform-origin: 960px 1010px; background: linear-gradient(0deg, rgba(255,255,255,.5), rgba(255,255,255,.16));
+  -webkit-clip-path: polygon(960px 1010px, -82px -2016px, 2002px -2016px); clip-path: polygon(960px 1010px, -82px -2016px, 2002px -2016px);
+  animation: ca-holo 1.1s cubic-bezier(.3,1.2,.4,1) both, ca-balanca 5s ease-in-out 1.2s infinite alternate; }
+.cor-noite .ca-holo { background: linear-gradient(0deg, rgba(255,209,92,.34), rgba(255,209,92,.06)); }
+@keyframes ca-holo { from { transform: rotate(-72deg); } to { transform: rotate(-3deg); } }
+@keyframes ca-balanca { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+.ca-confete { position: absolute; top: -40px; width: 14px; height: 30px; z-index: 4; animation: ca-cai linear both; }
+@keyframes ca-cai { from { transform: translateY(0) rotate(0); } to { transform: translateY(1050px) rotate(540deg); } }
+.ca-vela { position: absolute; right: 120px; top: 150px; width: 16px; height: 84px; background: var(--marinho); z-index: 3; }
+.ca-vela b { position: absolute; left: -9px; top: -52px; width: 34px; height: 46px; background: var(--branco); border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; transform-origin: 50% 100%; animation: ca-chama .5s cubic-bezier(.2,1.6,.3,1) 1.3s both; }
+@keyframes ca-chama { from { transform: scale(0); } to { transform: scale(1); } }
+.ca-parabens { font: italic 120px/1 CaFina, Georgia, serif; color: var(--royal); margin-bottom: 26px; }
+.cor-noite .ca-parabens { color: var(--amarelo); }
+
+/* ===== telas com forma própria ===== */
+/* o tempo que encolhe (desafio): uma régua que vai sumindo */
+.ca-tempo { width: 900px; height: 10px; background: var(--amarelo); margin-top: 40px; transform-origin: 0 50%; animation: ca-esgota linear both; animation-delay: calc(var(--d, 0) * 1s); }
+@keyframes ca-esgota { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+/* listas: itens juntos, separados só por linha */
+.ca-lista { width: 100%; margin-top: 30px; list-style: none; }
+.ca-lista li { display: flex; align-items: center; gap: 34px; padding: 22px 0; border-top: 3px solid var(--raio-forte, rgba(127,127,127,.3)); font: 600 66px/1.15 CaTexto, sans-serif; }
+.ca-lista li:first-child { border-top: 0; }
+.ca-lista li i { font-style: normal; flex: none; width: 12px; height: 60px; background: var(--amarelo); }
+.ca-lista li i.hora { width: 380px; height: auto; background: none; font: 92px/1 CaForte, sans-serif; white-space: nowrap; color: var(--acento); text-align: right; padding-right: 34px; border-right: 10px solid var(--amarelo); }
+.ca-lista li b { font-weight: inherit; color: var(--acento); }
+/* a agenda da semana, em cima de uma régua */
+.ca-semana { position: relative; width: 1728px; margin-top: 40px; display: flex; border-top: 8px solid currentColor; }
+.ca-dia { flex: 1 1 0; min-width: 0; padding: 0 20px 0 22px; border-left: 8px solid currentColor; min-height: 400px; }
+.ca-dia.hoje { border-left-color: var(--amarelo); }
+.ca-dia.passou { opacity: .45; }
+.ca-dia small { display: block; font: 21px CaLarga, sans-serif; letter-spacing: .12em; text-transform: uppercase; margin-top: 26px; white-space: nowrap; }
+.ca-dia b { display: block; font: 104px/1 CaForte, sans-serif; font-weight: normal; margin-top: 8px; }
+.ca-dia.hoje b, .ca-dia.hoje small { color: var(--amarelo); }
+.ca-dia ul { list-style: none; margin-top: 18px; }
+.ca-dia li { font: 600 40px/1.2 CaTexto, sans-serif; padding: 12px 0; border-top: 2px solid rgba(255,255,255,.22); }
+/* QR: o código precisa do fundo branco para a câmera ler */
+.ca-qr { position: absolute; right: 110px; top: 220px; width: 440px; z-index: 3; text-align: center; }
+.ca-qr .caixa, .ca-codigo .caixa { background: #fff; padding: 22px; }
+.ca-qr .caixa svg, .ca-codigo .caixa svg { display: block; width: 100%; height: auto; }
+.ca-qr p { font: 26px CaLarga, sans-serif; letter-spacing: .1em; text-transform: uppercase; margin-top: 22px; line-height: 1.35; }
+.ca-codigos { display: flex; gap: 90px; margin-top: 44px; }
+.ca-codigo { display: flex; align-items: center; gap: 30px; }
+.ca-codigo .caixa { width: 300px; border: 6px solid var(--marinho); }
+.ca-codigo b { display: block; font: 64px/1 CaForte, sans-serif; font-weight: normal; text-transform: uppercase; }
+.ca-codigo small { display: block; font: italic 40px CaFina, Georgia, serif; color: var(--royal); margin-top: 8px; }
+/* quem mudou o mundo */
+.ca-aspas { font: 260px/.8 CaForte, sans-serif; color: var(--amarelo); height: 120px; }
+.ca-frase { font: italic 80px/1.2 CaFina, Georgia, serif; max-width: 1020px; }
+/* as fotos dos eventos: a foto na TV inteira, a legenda embaixo */
+.ca-album i { position: absolute; left: 0; top: 0; width: 1920px; height: 960px; background-size: cover; background-position: center; opacity: 0; transition: opacity 1.2s ease; }
+.ca-album i.vez { opacity: 1; }
+.ca-album:after { content: ""; position: absolute; left: 0; bottom: 0; width: 1920px; height: 460px; background: linear-gradient(0deg, rgba(6,18,46,.92), rgba(6,18,46,0)); }
+.ca-legenda { position: absolute; left: 96px; bottom: 60px; z-index: 3; }
+.ca-legenda .ca-selo { position: static; color: var(--amarelo); margin-bottom: 20px; }
+.ca-video { position: absolute; left: 0; top: 0; width: 1920px; height: 960px; object-fit: cover; background: #000; z-index: 3; }
+.ca-fim img { width: 900px; margin-top: 50px; }
+
+/* ===== as barrinhas do alto, como nos Stories ===== */
+#ca-barras { position: absolute; left: 96px; right: 96px; top: 40px; height: 6px; display: flex; gap: 8px; z-index: 6; mix-blend-mode: difference; }
+#ca-barras i { flex: 1; background: rgba(255,255,255,.28); position: relative; overflow: hidden; }
+#ca-barras i b { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: #fff; transform: scaleX(0); transform-origin: 0 50%; }
+#ca-barras i.foi b { transform: scaleX(1); }
+#ca-barras i.vez b { animation: ca-risca linear both; }
+
+/* ===== o rodapé: hora grande, data e frases, Canal A e a logo da escola ===== */
+#ca-rodape { position: absolute; left: 0; top: 960px; width: 1920px; height: 120px; z-index: 7; background: var(--noite); color: var(--branco); display: flex; align-items: center; padding: 0 96px; gap: 40px; }
+#ca-rodape .h { font: 76px/1 CaForte, sans-serif; color: var(--amarelo); min-width: 190px; }
+#ca-rodape .d { flex: 1; min-width: 0; font: 24px CaLarga, sans-serif; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
+#ca-rodape .d small { display: block; font: 600 22px CaTexto, sans-serif; letter-spacing: .04em; text-transform: none; color: var(--ceu); margin-top: 8px; overflow: hidden; text-overflow: ellipsis; animation: ca-sobe .7s cubic-bezier(.2,.8,.2,1) both; }
+#ca-marca { display: flex; align-items: center; gap: 26px; font: 26px CaLarga, sans-serif; letter-spacing: .14em; white-space: nowrap; color: var(--amarelo); }
+#ca-marca img { height: 78px; display: block; border-left: 2px solid rgba(247,243,238,.3); padding-left: 26px; box-sizing: content-box; }

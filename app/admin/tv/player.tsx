@@ -497,7 +497,7 @@ const FOTOS_POR_VOLTA = 12;
  * - álbum com muitas fotos: 12 por volta, continuando de onde parou.
  * Na prévia do gerenciador passa tudo, como está no roteiro.
  */
-function daVolta(roteiro: RoteiroTv, volta: number, tudo: boolean): Cena[] {
+export function daVolta(roteiro: RoteiroTv, volta: number, tudo: boolean): Cena[] {
   // desafio e curiosidade se revezam nos lugares (um desafio, uma curiosidade...), cada um andando na sua lista
   const desafios = (roteiro.perguntas ?? []).filter((p) => p.tipo === "desafio");
   const sabias = (roteiro.perguntas ?? []).filter((p) => p.tipo === "sabia");
