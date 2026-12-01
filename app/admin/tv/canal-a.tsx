@@ -189,7 +189,7 @@ function conteudo(c: Cena, hora: number): React.ReactNode {
     case "tempo":
       return (
         <>
-          <Selo>O tempo em Natal hoje</Selo>
+          <Selo>O tempo em São Gonçalo do Amarante</Selo>
           <div className="ca-col">
             <div className="ca-linha">
               <div className="ca-num ca-chega" style={st(0.3)}>{String(d.max)}°</div>

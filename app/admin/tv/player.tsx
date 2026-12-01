@@ -315,7 +315,7 @@ function conteudo(c: Cena, hora: number) {
         <>
           <Icone nome={icone} />
           <div className="txt">
-            <div className="mao surge" style={st(0.2)}>o tempo em Natal hoje</div>
+            <div className="mao surge" style={st(0.2)}>o tempo em São Gonçalo hoje</div>
             <div className="t1"><Palavras texto={ultimaEmDestaque(String(d.ceu))} d0={0.5} /></div>
             <p className="graus surge" style={st(1.4)}><b>{String(d.max)}°</b> máxima <span>·</span> <b>{String(d.min)}°</b> mínima</p>
             {Number(d.chuva) >= 20 ? <p className="t2 surge" style={st(1.8)}>Chance de chuva: {String(d.chuva)}%</p> : null}

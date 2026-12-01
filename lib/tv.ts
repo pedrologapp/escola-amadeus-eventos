@@ -46,7 +46,7 @@ export const BLOCOS: Record<string, { nome: string; origem: string; equipe?: Tip
   formatura: { nome: "Formatura 5º ano", origem: "Tela fixa com o aviãozinho" },
   fim: { nome: "Encerramento", origem: "Logo dos 30 anos" },
   // as novas (Pedro, 16/11/2026)
-  tempo: { nome: "O tempo em Natal", origem: "Automático: a previsão do dia, com uma dica" },
+  tempo: { nome: "O tempo em São Gonçalo do Amarante", origem: "Automático: o céu de agora e a máxima do dia, com uma dica" },
   contagem: { nome: "Contagem regressiva", origem: "Automático: quantos dias faltam para a próxima data da agenda ou data comemorativa" },
   desafio: { nome: "Desafio Amadeus", origem: "Automático: uma pergunta por dia e a resposta logo depois" },
   palavra: { nome: "Palavra do dia em inglês", origem: "Automático: uma palavra por dia, com a tradução e uma frase" },
@@ -249,20 +249,26 @@ async function proximoEvento(hoje: string) {
 }
 
 /**
- * O tempo em Natal hoje (Open-Meteo, grátis e sem chave). Fica guardado à parte do roteiro, por uma hora; se o serviço
+ * O tempo em São Gonçalo do Amarante, onde fica a escola (Open-Meteo, grátis e sem chave). Pedro, 01/12/2026: "nem tá
+ * chovendo aqui; pegue o tempo de São Gonçalo do Amarante". O céu é o de agora (o código do dia inteiro pega o pior
+ * momento, e a TV dizia "garoa" num dia de sol); a chance de chuva é a maior das próximas horas, até as 18h. Fica guardado à parte do roteiro, por uma hora; se o serviço
  * não responder, nada fica guardado, a tela do tempo é pulada naquela volta e a TV tenta de novo na próxima.
  */
-async function tempoEmNatal() {
-  const url = "https://api.open-meteo.com/v1/forecast?latitude=-5.7945&longitude=-35.2110&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FFortaleza&forecast_days=1";
+async function tempoNaEscola() {
+  const url = "https://api.open-meteo.com/v1/forecast?latitude=-5.7933&longitude=-35.3294&current=weather_code&hourly=precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FFortaleza&forecast_days=1";
   const r = await fetch(url, { signal: AbortSignal.timeout(4000) });
   if (!r.ok) throw new Error(`tempo: ${r.status}`);
-  const j = (await r.json()) as { daily?: { weather_code?: number[]; temperature_2m_max?: number[]; temperature_2m_min?: number[]; precipitation_probability_max?: (number | null)[] } };
+  const j = (await r.json()) as { current?: { weather_code?: number }; hourly?: { time?: string[]; precipitation_probability?: (number | null)[] }; daily?: { weather_code?: number[]; temperature_2m_max?: number[]; temperature_2m_min?: number[]; precipitation_probability_max?: (number | null)[] } };
   const d = j.daily;
   if (!d?.temperature_2m_max?.length) throw new Error("tempo: resposta vazia");
   const max = Math.round(d.temperature_2m_max[0]);
   const min = Math.round(d.temperature_2m_min?.[0] ?? max);
-  const chuva = Math.round(d.precipitation_probability_max?.[0] ?? 0);
-  const ceu = tempoEmPalavras(d.weather_code?.[0] ?? 1);
+  // a chance de chuva das próximas horas (de agora até as 18h; à noite, o resto do dia)
+  const hora = horaLocal();
+  const ate = hora < 18 ? 18 : 23;
+  const proximas = (j.hourly?.time ?? []).map((t, i) => ({ h: Number(t.slice(11, 13)), p: j.hourly?.precipitation_probability?.[i] ?? null })).filter((x) => x.h >= hora && x.h <= ate && x.p !== null);
+  const chuva = Math.round(proximas.length ? Math.max(...proximas.map((x) => x.p as number)) : (d.precipitation_probability_max?.[0] ?? 0));
+  const ceu = tempoEmPalavras(j.current?.weather_code ?? d.weather_code?.[0] ?? 1);
   return { ceu: ceu.txt, icone: ceu.icone, max, min, chuva, dica: dicaDoTempo(max, chuva) };
 }
 
@@ -315,7 +321,7 @@ export async function roteiroDoDia(): Promise<RoteiroTv> {
     const evento = modoEventoAgora(await lerModoEvento().catch(() => null), hoje);
     const [r, tempo] = await Promise.all([
       unstable_cache(() => montarRoteiro(hoje, evento), ["tv-roteiro", "v19", hoje, turno, evento ? "evento" : "normal"], { tags: [ETIQUETA_TV], revalidate: 60 * 60 * 24 })(),
-      unstable_cache(tempoEmNatal, ["tv-tempo", hoje], { revalidate: 60 * 60 })().catch((e) => { console.error("TV: o tempo não veio", e); return null; }),
+      unstable_cache(tempoNaEscola, ["tv-tempo", "sga", hoje], { revalidate: 60 * 60 })().catch((e) => { console.error("TV: o tempo não veio", e); return null; }),
     ]);
     // a tela do tempo recebe a previsão; sem previsão, ela sai desta volta
     const cenas = r.cenas.flatMap((c) => (c.id !== "tempo" ? [c] : tempo ? [{ ...c, dados: tempo }] : []));
