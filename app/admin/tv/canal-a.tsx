@@ -532,7 +532,8 @@ function CenaCanalA({ cena, hora, entra, sai, saiMergulho }: { cena: Cena; hora:
   );
 }
 
-export function PlayerCanalA({ roteiro, previa, congelada = null }: { roteiro: RoteiroTv; previa: boolean; congelada?: { cena: number; t: number } | null }) {
+/** embutida: dentro de uma caixa numa página (o Portal da Família, www.escolaamadeus.com); clicar abre em tela cheia. */
+export function PlayerCanalA({ roteiro, previa, congelada = null, embutida = false }: { roteiro: RoteiroTv; previa: boolean; congelada?: { cena: number; t: number } | null; embutida?: boolean }) {
   const router = useRouter();
   // a volta: começa pela hora do dia e anda a cada volta (igual à TV de sempre)
   const [volta, setVolta] = useState(0);
@@ -613,10 +614,11 @@ export function PlayerCanalA({ roteiro, previa, congelada = null }: { roteiro: R
   return (
     <div
       ref={raiz}
-      className={`ca-tela ${cheia ? "cheia" : ""} ${previa ? "previa" : ""}`}
+      className={`ca-tela ${cheia ? "cheia" : ""} ${previa ? "previa" : ""} ${embutida ? "embutida" : ""}`}
       onClick={() => {
         if (previa) return;
-        document.documentElement.requestFullscreen?.().then(() => setCheia(true)).catch(() => null);
+        const alvo = embutida ? raiz.current : document.documentElement;
+        alvo?.requestFullscreen?.().then(() => setCheia(!embutida)).catch(() => null);
       }}
     >
       {escala > 0 && (

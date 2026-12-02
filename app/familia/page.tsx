@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { dadosPortal, type EventoPortal } from "@/lib/portal";
 import { roteiroPublico } from "@/lib/tv";
-import { PlayerTv } from "../admin/tv/player";
+import { PlayerCanalA } from "../admin/tv/canal-a";
 import { Saudacao } from "./saudacao";
 
 /**
@@ -95,8 +95,7 @@ export default async function PortalFamilia() {
           {/* TV Amadeus */}
           <section>
             <div className="relative aspect-video overflow-hidden rounded-2xl bg-black shadow-[0_14px_34px_rgba(18,48,122,.25)]">
-              <span className="pointer-events-none absolute left-3 top-3 z-10 rounded-md bg-red-600 px-2 py-0.5 text-[11px] font-bold tracking-widest text-white">● TV AMADEUS</span>
-              <PlayerTv roteiro={roteiro} previa={false} embutida />
+              <PlayerCanalA roteiro={roteiro} previa={false} embutida />
             </div>
             <p className="mt-1.5 text-xs text-slate-400">A TV da recepção da escola, passando aqui. Toque para ver em tela cheia.</p>
           </section>

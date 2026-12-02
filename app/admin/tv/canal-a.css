@@ -10,6 +10,8 @@
 .ca-tela { position: fixed; inset: 0; background: #000; overflow: hidden; }
 .ca-tela.cheia { cursor: none; }
 .ca-tela.previa { position: absolute; }
+.ca-tela.embutida { position: absolute; inset: 0; cursor: pointer; border-radius: inherit; }
+.ca-tela.embutida:fullscreen { cursor: none; }
 #ca-palco { position: absolute; width: 1920px; height: 1080px; overflow: hidden; background: #06122E; font-family: CaTexto, "DM Sans", sans-serif; font-weight: 500;
   --noite: #06122E; --marinho: #0A2A6B; --royal: #0A5FC4; --amarelo: #FBB10E; --branco: #F7F3EE; --ceu: #8EC5FF; }
 
