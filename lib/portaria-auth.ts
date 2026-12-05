@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { segredoDosCookies, senhaAcaoValida } from "@/lib/senhas";
+import { segredoDosCookies, senhaPortariaValida as senhaDaPortaria } from "@/lib/senhas";
 import { createHmac, timingSafeEqual } from "crypto";
 
 /**
@@ -54,4 +54,4 @@ export async function portariaAutenticada(): Promise<boolean> {
 }
 
 /** A mesma senha das ações sensíveis do admin; sem a variável no servidor, ninguém entra (lib/senhas.ts). */
-export const senhaPortariaValida = senhaAcaoValida;
+export const senhaPortariaValida = senhaDaPortaria;

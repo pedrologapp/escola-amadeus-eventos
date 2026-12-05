@@ -21,6 +21,17 @@ export function senhaAcaoValida(senha: string): boolean {
   return iguais(senha, esperada);
 }
 
+/**
+ * Senha da portaria (05/12/2026, Pedro): separada da senha do admin, para quem lê os QR na entrada não ter a senha das
+ * ações do admin. Vale PORTARIA_PASSWORD; só enquanto ela não existir na Vercel continua valendo a ADMIN_ACTION_PASSWORD.
+ */
+export function senhaPortariaValida(senha: string): boolean {
+  const esperada = process.env.PORTARIA_PASSWORD;
+  if (esperada) return iguais(senha, esperada);
+  return senhaAcaoValida(senha);
+}
+export const senhaPortariaConfigurada = () => Boolean(process.env.PORTARIA_PASSWORD || process.env.ADMIN_ACTION_PASSWORD);
+
 /** Avisa na tela quando o problema é a falta da variável, e não uma senha errada. */
 export const SENHA_NAO_CONFIGURADA = "A senha ainda não foi configurada no servidor. Peça ao Pedro para cadastrá-la na Vercel.";
 export const senhaAcaoConfigurada = () => Boolean(process.env.ADMIN_ACTION_PASSWORD);
