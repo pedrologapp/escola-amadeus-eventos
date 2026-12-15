@@ -86,10 +86,21 @@ export async function responsaveisDoAluno(id: number): Promise<Responsavel[]> {
   ])) as [Json[] | { results: Json[] }, Json[] | { results: Json[] }];
   const lista = (x: Json[] | { results: Json[] }) => (Array.isArray(x) ? x : x.results);
   const c = lista(cad).find((a) => a.id === id);
-  if (!c) return [];
   const porId = new Map(lista(resp).map((r) => [r.id as number, r]));
-  const ids = [c.responsavel_id, c.responsavel_secundario_id, c.filiacao_1_id, c.filiacao_2_id, ...((c.responsaveis_adicionais_ids as number[]) ?? [])]
-    .filter(Boolean) as number[];
+  let ids: number[];
+  if (c) {
+    ids = [c.responsavel_id, c.responsavel_secundario_id, c.filiacao_1_id, c.filiacao_2_id, ...((c.responsaveis_adicionais_ids as number[]) ?? [])]
+      .filter(Boolean) as number[];
+  } else {
+    // Desde dez/2026 a lista_alunos do Activesoft só traz parte dos alunos (parece já ter virado para 2027):
+    // ex.: Davi Lucas Tomaz (2290) está ativo em 2026 e não aparece nela. Sem o cadastro, achamos o
+    // responsável financeiro pelo CPF do pagador nos boletos do aluno ("Nome (000.000.000-00)").
+    const so = (s: unknown) => String(s ?? "").replace(/\D/g, "");
+    const porCpf = new Map(lista(resp).filter((r) => so(r.cpf_cnpj)).map((r) => [so(r.cpf_cnpj), r.id as number]));
+    const boletos = (await buscar(`v1/informacoes_boleto/?id_aluno=${id}`, 3600).catch(() => null)) as { resultados?: Json[] } | null;
+    const cpfs = new Set((boletos?.resultados ?? []).map((t) => so(String(t.pagador ?? "").match(/\(([\d.\-/]+)\)/)?.[1])).filter(Boolean));
+    ids = [...cpfs].map((x) => porCpf.get(x)).filter(Boolean) as number[];
+  }
   const saida: Responsavel[] = [];
   for (const rid of new Set(ids)) {
     const r = porId.get(rid);
