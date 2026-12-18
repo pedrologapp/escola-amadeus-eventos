@@ -24,6 +24,13 @@ export const metadata = { title: "Campanhas · Admin Amadeus" };
 // A Rematrícula 2027 tem aba própria no menu (/admin/rematricula-2027).
 const EM_ANDAMENTO: Modulo[] = [
   {
+    href: "/admin/formatura-senhas",
+    icone: GraduationCap,
+    titulo: "Senhas da formatura do Grupo V",
+    descricao: "Gerar as senhas de cada formando (um QR Code por pessoa) e enviar no WhatsApp da família, no estilo do convite.",
+    selo: "Novo",
+  },
+  {
     href: "/admin/formatura-diario",
     icone: MessageCircle,
     titulo: "Diário da formatura do Grupo V",
