@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { voltaSegura } from "@/lib/volta-login";
 import { marcarEntrada } from "@/lib/supabase/sessao-painel-acao";
 
 export type EstadoLogin = { erro?: string } | null;
@@ -15,7 +16,7 @@ export async function entrar(_antes: EstadoLogin, form: FormData): Promise<Estad
   const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
   if (error) return { erro: "E-mail ou senha incorretos." };
   await marcarEntrada();
-  redirect("/painel");
+  redirect(voltaSegura(form.get("volta")) ?? "/painel");
 }
 
 export async function sair() {

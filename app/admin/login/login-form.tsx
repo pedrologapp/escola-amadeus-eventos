@@ -7,11 +7,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { signIn } from "./actions";
 
-export function LoginForm() {
+export function LoginForm({ volta }: { volta: string | null }) {
   const [state, action, isPending] = useActionState(signIn, null);
 
   return (
     <form action={action} className="space-y-4">
+      {volta && <input type="hidden" name="volta" value={volta} />}
       <div className="space-y-1.5">
         <Label htmlFor="email">E-mail</Label>
         <Input

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { EVENTO_FORMATURA, TIPO_SENHA, enviarSenhas, formandos, novoToken } from "@/lib/formatura-senhas";
+import { EVENTO_FORMATURA, TIPO_SENHA, enviarSenhaTeste, enviarSenhas, formandos, novoToken } from "@/lib/formatura-senhas";
 
 export type Resultado = { ok: true; mensagem: string } | { ok: false; erro: string };
 
@@ -13,7 +13,7 @@ async function quem(): Promise<string | null> {
 }
 
 /** Gera as senhas do formando (uma linha em tickets por senha) e manda as imagens no WhatsApp do responsável. */
-export async function gerarEEnviar(dados: { alunoId: string; responsavel: string; telefone: string; quantidade: number }): Promise<Resultado> {
+export async function gerarEEnviar(dados: { alunoId: string; responsavel: string; telefone: string; quantidade: number; mais?: boolean }): Promise<Resultado> {
   const email = await quem();
   if (!email) return { ok: false, erro: "Sua sessão expirou. Entre de novo." };
   const responsavel = String(dados.responsavel ?? "").trim().replace(/\s+/g, " ");
@@ -26,6 +26,11 @@ export async function gerarEEnviar(dados: { alunoId: string; responsavel: string
   if (!aluno) return { ok: false, erro: "Escolha um formando da lista." };
 
   const db = createAdminClient();
+  // Duas pessoas na tela ao mesmo tempo: quem já recebeu só recebe outra leva pelo "Mais senhas".
+  if (!dados.mais) {
+    const { data: ja } = await db.from("inscricoes").select("id").eq("evento_id", EVENTO_FORMATURA).eq("aluno_id", aluno.id).limit(1);
+    if (ja?.length) return { ok: false, erro: "Esse formando já tem senhas geradas. Atualize a página para ver." };
+  }
   const { data: ins, error } = await db
     .from("inscricoes")
     .insert({
@@ -66,14 +71,32 @@ export async function gerarEEnviar(dados: { alunoId: string; responsavel: string
 
   const envio = await enviarSenhas(ins.id, email);
   revalidatePath("/admin/formatura-senhas");
-  if (!envio.ok) return { ok: false, erro: `As ${quantidade} senhas foram geradas, mas o WhatsApp falhou: ${envio.erro} Use "Reenviar" na lista.` };
+  if (!envio.ok) return { ok: false, erro: `As ${quantidade} senhas foram geradas, mas o WhatsApp falhou: ${envio.erro} Use "Reenviar".` };
   return { ok: true, mensagem: `${quantidade === 1 ? "1 senha enviada" : `${quantidade} senhas enviadas`} para ${responsavel}.` };
 }
 
-export async function reenviar(inscricaoId: string): Promise<Resultado> {
+/** Manda de novo as mesmas senhas; com `contato`, troca antes o responsável e o número (número errado não gera senha a mais). */
+export async function reenviar(inscricaoId: string, contato?: { nome: string; telefone: string }): Promise<Resultado> {
   const email = await quem();
   if (!email) return { ok: false, erro: "Sua sessão expirou. Entre de novo." };
+  if (contato) {
+    const nome = String(contato.nome ?? "").trim().replace(/\s+/g, " ");
+    const telefone = String(contato.telefone ?? "").replace(/\D/g, "");
+    if (nome.length < 2 || (telefone.length !== 10 && telefone.length !== 11)) return { ok: false, erro: "Confira o nome e o WhatsApp com DDD." };
+    const { error } = await createAdminClient().from("inscricoes").update({ responsavel_nome: nome, telefone }).eq("id", inscricaoId).eq("evento_id", EVENTO_FORMATURA);
+    if (error) return { ok: false, erro: `Não consegui trocar o número (${error.message}).` };
+  }
   const r = await enviarSenhas(inscricaoId, email);
   revalidatePath("/admin/formatura-senhas");
   return r.ok ? { ok: true, mensagem: "Senhas reenviadas." } : { ok: false, erro: r.erro };
+}
+
+/** Uma senha de exemplo para o telefone de teste (não vale na entrada). */
+export async function enviarTeste(telefone: string): Promise<Resultado> {
+  const email = await quem();
+  if (!email) return { ok: false, erro: "Sua sessão expirou. Entre de novo." };
+  const tel = String(telefone ?? "").replace(/\D/g, "");
+  if (tel.length !== 10 && tel.length !== 11) return { ok: false, erro: "Número com DDD, ex.: (84) 99999-9999." };
+  const r = await enviarSenhaTeste(tel, email);
+  return r.ok ? { ok: true, mensagem: "Teste enviado" } : r;
 }

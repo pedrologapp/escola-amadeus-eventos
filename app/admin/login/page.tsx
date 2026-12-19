@@ -7,9 +7,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { voltaSegura } from "@/lib/volta-login";
 import { LoginForm } from "./login-form";
 
-export default function AdminLoginPage() {
+export default async function AdminLoginPage({ searchParams }: { searchParams: Promise<{ volta?: string | string[] }> }) {
+  const volta = voltaSegura((await searchParams).volta);
   // A portaria fica no domínio principal (o subdomínio admin exige login).
   const baseSite = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ?? "";
   const portariaUrl = `${baseSite}/portaria`;
@@ -25,7 +27,7 @@ export default function AdminLoginPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <LoginForm />
+          <LoginForm volta={volta} />
         </CardContent>
       </Card>
 

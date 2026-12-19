@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { voltaSegura } from "@/lib/volta-login";
 import { marcarEntrada } from "@/lib/supabase/sessao-painel-acao";
 
 export type LoginState = { error?: string } | null;
@@ -27,5 +28,5 @@ export async function signIn(
   await marcarEntrada();
 
   // O proxy detecta a sessão e libera o acesso ao /admin/*
-  redirect("/admin/dashboard");
+  redirect(voltaSegura(formData.get("volta")) ?? "/admin/dashboard");
 }

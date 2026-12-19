@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
+import { voltaSegura } from "@/lib/volta-login";
 import { marcaValida, ehUso, marcarUso, encerrar } from "@/lib/supabase/sessao-painel";
 
 /**
@@ -45,11 +46,12 @@ export async function proxy(request: NextRequest) {
     const interno = isPainelPath ? pathname : `/painel${pathname === "/" ? "" : pathname}`;
     const { response, user } = await updateSession(request);
     const naLogin = interno === "/painel/login";
+    const loginDoPainel = comVolta(new URL("/painel/login", request.url), request, interno);
     // (28/10) navegador fechado ou 2 h sem uso: sai do login e volta para a tela de entrada (lib/supabase/sessao-painel.ts)
-    if (user && !marcaValida(request)) return encerrar(request, naLogin ? response : withCookies(NextResponse.redirect(new URL("/painel/login", request.url)), response));
+    if (user && !marcaValida(request)) return encerrar(request, naLogin ? response : withCookies(NextResponse.redirect(loginDoPainel), response));
     const fim = (r: NextResponse) => { if (user && ehUso(request)) marcarUso(r); return r; };
-    if (!user && !naLogin) return withCookies(NextResponse.redirect(new URL("/painel/login", request.url)), response);
-    if (user && naLogin) return fim(withCookies(NextResponse.redirect(new URL("/painel", request.url)), response));
+    if (!user && !naLogin) return withCookies(NextResponse.redirect(loginDoPainel), response);
+    if (user && naLogin) return fim(withCookies(NextResponse.redirect(new URL(voltaSegura(request.nextUrl.searchParams.get("volta")) ?? "/painel", request.url)), response));
     if (interno === pathname) return fim(response);
     const url = request.nextUrl.clone();
     url.pathname = interno;
@@ -79,7 +81,7 @@ export async function proxy(request: NextRequest) {
   // === Daqui pra baixo é área admin ===
 
   // Caminho "interno" (/admin/*) que esse request realmente atinge
-  const internalPath = isAdminSubdomain
+  const internalPath = isAdminSubdomain && !isAdminPath
     ? `/admin${pathname === "/" ? "" : pathname}`
     : pathname;
 
@@ -87,7 +89,7 @@ export async function proxy(request: NextRequest) {
   const { response, user } = await updateSession(request);
 
   const isLoginPage = internalPath === "/admin/login";
-  const loginDoAdmin = new URL(isAdminSubdomain ? "/login" : "/admin/login", request.url);
+  const loginDoAdmin = comVolta(new URL(isAdminSubdomain ? "/login" : "/admin/login", request.url), request, internalPath);
 
   // (28/10) a mesma regra do painel: navegador fechado ou 2 h sem uso, sai e volta para o login
   if (user && !marcaValida(request)) return encerrar(request, isLoginPage ? response : withCookies(NextResponse.redirect(loginDoAdmin), response));
@@ -95,16 +97,15 @@ export async function proxy(request: NextRequest) {
 
   // Não autenticado → manda pro login (a não ser que já esteja lá)
   if (!user && !isLoginPage) {
-    const loginUrl = isAdminSubdomain ? "/login" : "/admin/login";
     return withCookies(
-      NextResponse.redirect(new URL(loginUrl, request.url)),
+      NextResponse.redirect(loginDoAdmin),
       response,
     );
   }
 
   // Autenticado tentando ver login → manda pro dashboard
   if (user && isLoginPage) {
-    const dashUrl = isAdminSubdomain ? "/dashboard" : "/admin/dashboard";
+    const dashUrl = voltaSegura(request.nextUrl.searchParams.get("volta")) ?? (isAdminSubdomain ? "/dashboard" : "/admin/dashboard");
     return withCookies(
       NextResponse.redirect(new URL(dashUrl, request.url)),
       response,
@@ -119,6 +120,16 @@ export async function proxy(request: NextRequest) {
   }
 
   return response;
+}
+
+/** Guarda no endereço do login a página que a pessoa queria abrir (?volta=), para o login devolver ela para lá. */
+function comVolta(login: URL, request: NextRequest, interno: string) {
+  if (request.method !== "GET") return login;
+  const busca = new URLSearchParams(request.nextUrl.searchParams);
+  busca.delete("_rsc");
+  const volta = voltaSegura(busca.size ? `${interno}?${busca}` : interno);
+  if (volta) login.searchParams.set("volta", volta);
+  return login;
 }
 
 /**

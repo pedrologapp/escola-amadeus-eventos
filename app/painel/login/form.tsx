@@ -5,10 +5,11 @@ import { entrar } from "../actions";
 
 const campo = "mt-1 w-full rounded-xl border border-[#e8e1d0] bg-white px-3 py-2.5 text-[15px] outline-none focus:border-[#1B3B7C]";
 
-export function FormLogin() {
+export function FormLogin({ volta }: { volta: string | null }) {
   const [estado, acao, enviando] = useActionState(entrar, null);
   return (
     <form action={acao} className="space-y-4">
+      {volta && <input type="hidden" name="volta" value={volta} />}
       <label className="block text-sm font-semibold">
         E-mail
         <input name="email" type="email" autoComplete="email" required disabled={enviando} className={campo} />

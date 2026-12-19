@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import QRCode from "qrcode";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { amigoDaCrianca } from "@/lib/amigomagico/amigos";
-import { EVENTO_FORMATURA, lerLinkDaSenha } from "@/lib/formatura-senhas";
+import { EVENTO_FORMATURA, SENHA_TESTE, lerLinkDaSenha } from "@/lib/formatura-senhas";
 
 /**
  * A imagem de UMA senha da Formatura do Grupo V (1080 × 1350), para o WhatsApp. Arte aprovada pelo Pedro em 18/12/2026
@@ -32,7 +32,10 @@ export async function GET(req: NextRequest) {
   const id = lerLinkDaSenha(searchParams.get("p"), searchParams.get("s"));
   if (!id) return new Response("Link inválido ou vencido.", { status: 404 });
   const db = createAdminClient();
-  const { data: t } = await db.from("tickets").select("token, ordem, aluno_nome, inscricao_id, evento_id, status").eq("id", id).maybeSingle();
+  const teste = id === SENHA_TESTE;
+  const { data: t } = teste
+    ? { data: { token: "AMZ-FORMATUR-TESTE", ordem: 1, aluno_nome: "Nome do Formando", inscricao_id: id, evento_id: EVENTO_FORMATURA, status: "ativo" } }
+    : await db.from("tickets").select("token, ordem, aluno_nome, inscricao_id, evento_id, status").eq("id", id).maybeSingle();
   if (!t || t.evento_id !== EVENTO_FORMATURA || t.status === "cancelado") return new Response("Senha não encontrada.", { status: 404 });
   const { count } = await db.from("tickets").select("id", { count: "exact", head: true }).eq("inscricao_id", t.inscricao_id).neq("status", "cancelado");
   const total = count ?? 1;
@@ -73,7 +76,7 @@ export async function GET(req: NextRequest) {
             </div>
           </div>
           <div style={{ display: "flex", marginTop: 22, fontFamily: "SC", fontWeight: 500, fontSize: 30, letterSpacing: 5, color: AZUL }}>
-            {total > 1 ? `Senha ${t.ordem} de ${total}` : "Senha única"}
+            {teste ? "Senha de teste" : total > 1 ? `Senha ${t.ordem} de ${total}` : "Senha única"}
           </div>
           <div style={{ display: "flex", marginTop: 4, fontFamily: "Garamond", fontStyle: "italic", fontSize: 27, color: AZUL_T }}>
             Apresente este QR Code na entrada. Vale para uma pessoa.

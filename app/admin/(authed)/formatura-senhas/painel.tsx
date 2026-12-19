@@ -1,174 +1,164 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
-import { CheckCircle, Send, RotateCw, AlertCircle, Minus, Plus } from "lucide-react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { CheckCircle, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { formatarTelefone } from "@/lib/validators";
-import { gerarEEnviar, reenviar } from "./actions";
+import { enviarTeste, gerarEEnviar, reenviar, type Resultado } from "./actions";
 
-export interface Registro {
-  id: string;
-  aluno: string;
-  responsavel: string;
-  telefone: string;
-  quantidade: number;
-  usadas: number;
-  quando: string;
-  enviadoEm: string | null;
-  erro: string | null;
-  imagens: string[];
+export interface Envio {
+  id: string; responsavel: string; telefone: string; quantidade: number; usadas: number;
+  enviadoEm: string | null; erro: string | null; imagem: string | null;
+}
+export interface Linha {
+  id: string; nome: string; turma: string;
+  contatos: { nome: string; telefone: string }[];
+  envios: Envio[];
 }
 
-interface FormandoOpcao { id: string; nome: string; turma: string }
-
+const OUTRO = "outro";
+const senhas = (n: number) => (n === 1 ? "1 senha" : `${n} senhas`);
+const digitos = (t: string) => t.replace(/\D/g, "");
+const telefoneOk = (t: string) => [10, 11].includes(digitos(t).length);
 const hora = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Fortaleza", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
-export function PainelSenhas({ formandos, registros }: { formandos: FormandoOpcao[]; registros: Registro[] }) {
-  const [alunoId, setAlunoId] = useState("");
-  const [responsavel, setResponsavel] = useState("");
+/** Uma ação do servidor; queda de internet vira mensagem, não tela quebrada. */
+async function tentar(acao: () => Promise<Resultado>): Promise<Resultado> {
+  try {
+    return await acao();
+  } catch {
+    return { ok: false, erro: "A conexão caiu no meio do envio. Atualize a página antes de tentar de novo." };
+  }
+}
+
+export function ListaSenhas({ linhas }: { linhas: Linha[] }) {
+  const feitos = linhas.filter((l) => l.envios.some((e) => e.enviadoEm)).length;
+  const total = linhas.reduce((s, l) => s + l.envios.reduce((x, e) => x + e.quantidade, 0), 0);
+  return (
+    <>
+      <Teste />
+      <p className="mt-6 text-sm font-bold text-amadeus-blue">{feitos} de {linhas.length} famílias enviadas · {senhas(total)}</p>
+      {["A", "B"].map((t) => (
+        <section key={t} className="mt-4">
+          <h2 className="text-lg font-extrabold text-amadeus-blue">Grupo V {t}</h2>
+          <ul className="mt-2 grid gap-2">
+            {linhas.filter((l) => l.turma === t).map((l) => <LinhaFormando key={l.id} l={l} />)}
+          </ul>
+        </section>
+      ))}
+    </>
+  );
+}
+
+function Teste() {
   const [telefone, setTelefone] = useState("");
-  const [quantidade, setQuantidade] = useState(1);
-  const [conferindo, setConferindo] = useState(false);
-  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
-  const [pendente, iniciar] = useTransition();
-  const [reenviando, setReenviando] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const [r, setR] = useState<Resultado | null>(null);
+  async function enviar() {
+    setEnviando(true);
+    setR(null);
+    setR(await tentar(() => enviarTeste(telefone)));
+    setEnviando(false);
+  }
+  return (
+    <div className="mt-5 rounded-xl border border-dashed border-amadeus-blue/40 bg-amadeus-blue/5 p-4">
+      <label htmlFor="teste" className="text-sm font-bold text-amadeus-blue">Telefone de teste</label>
+      <div className="mt-2 flex gap-2">
+        <Input id="teste" inputMode="tel" placeholder="(84) 99999-9999" value={telefone} className="min-w-0 flex-1 bg-white text-base"
+          onChange={(e) => { setTelefone(formatarTelefone(e.target.value)); setR(null); }} />
+        <Button type="button" variant="outline" onClick={enviar} disabled={enviando || !telefoneOk(telefone)}>{enviando ? "Enviando..." : "Enviar teste"}</Button>
+      </div>
+      {r?.ok ? <Enviado texto={r.mensagem} /> : <p className={`mt-2 text-xs ${r ? "text-red-700" : "text-muted-foreground"}`}>{r ? r.erro : "Chega uma senha de exemplo, que não vale na entrada."}</p>}
+    </div>
+  );
+}
 
-  const aluno = formandos.find((a) => a.id === alunoId);
-  const jaTem = useMemo(() => new Set(registros.map((r) => r.aluno.replace(/ \([AB]\)$/, ""))), [registros]);
-  const digitos = telefone.replace(/\D/g, "");
-  const valido = !!aluno && responsavel.trim().length >= 2 && (digitos.length === 10 || digitos.length === 11) && quantidade >= 1;
+const Enviado = ({ texto }: { texto: string }) => (
+  <p className="mt-2 flex items-center gap-1.5 text-sm font-bold text-emerald-700"><CheckCircle className="size-4 shrink-0" />{texto}</p>
+);
 
-  function enviar() {
-    if (!valido) return;
-    setAviso(null);
-    iniciar(async () => {
-      const r = await gerarEEnviar({ alunoId, responsavel, telefone, quantidade });
-      setConferindo(false);
-      if (r.ok) {
-        setAviso({ ok: true, texto: r.mensagem });
-        setAlunoId(""); setResponsavel(""); setTelefone(""); setQuantidade(1);
-      } else setAviso({ ok: false, texto: r.erro });
-    });
+function LinhaFormando({ l }: { l: Linha }) {
+  const router = useRouter();
+  // O envio que não saiu abre com o contato usado nele, para trocar o número e mandar as mesmas senhas.
+  const falho = l.envios.find((e) => !e.enviadoEm);
+  const usado = falho ? l.contatos.findIndex((c) => c.telefone === falho.telefone) : l.contatos.length ? 0 : -1;
+  const [escolha, setEscolha] = useState(usado >= 0 ? String(usado) : OUTRO);
+  const [nome, setNome] = useState(usado < 0 && falho ? falho.responsavel : "");
+  const [telefone, setTelefone] = useState(usado < 0 && falho ? formatarTelefone(falho.telefone) : "");
+  const [qtd, setQtd] = useState("");
+  const [mais, setMais] = useState(false);
+  const [ocupado, setOcupado] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+
+  const contato = escolha === OUTRO ? { nome, telefone } : l.contatos[Number(escolha)];
+  const n = Number(qtd);
+  const contatoOk = contato.nome.trim().length >= 2 && telefoneOk(contato.telefone);
+  const valido = contatoOk && n >= 1 && n <= 30;
+  const aberto = l.envios.length === 0 || mais;
+
+  async function fazer(chave: string, acao: () => Promise<Resultado>) {
+    setOcupado(chave);
+    setErro(null);
+    const r = await tentar(acao);
+    if (r.ok) { setQtd(""); setMais(false); } else setErro(r.erro);
+    setOcupado(null);
+    router.refresh();
   }
 
-  async function denovo(id: string) {
-    setReenviando(id);
-    setAviso(null);
-    const r = await reenviar(id);
-    setReenviando(null);
-    setAviso(r.ok ? { ok: true, texto: r.mensagem } : { ok: false, texto: r.erro });
-  }
-
-  const total = registros.reduce((s, r) => s + r.quantidade, 0);
+  const quemRecebe = (
+    <>
+      <Select aria-label={`Responsável de ${l.nome}`} value={escolha} disabled={!!ocupado} onChange={(e) => setEscolha(e.target.value)}>
+        {l.contatos.map((c, i) => <option key={c.telefone} value={i}>{c.nome.split(" ").slice(0, 2).join(" ")} · {formatarTelefone(c.telefone)}</option>)}
+        <option value={OUTRO}>Outro número</option>
+      </Select>
+      {escolha === OUTRO && (
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Input aria-label="Nome do responsável" placeholder="Nome do responsável" value={nome} onChange={(e) => setNome(e.target.value)} className="text-base" />
+          <Input aria-label="WhatsApp" inputMode="tel" placeholder="(84) 99999-9999" value={telefone} onChange={(e) => setTelefone(formatarTelefone(e.target.value))} className="text-base" />
+        </div>
+      )}
+    </>
+  );
 
   return (
-    <div className="mt-8 grid gap-8">
-      <Card>
-        <CardContent className="grid gap-5 p-6">
-          <div className="grid gap-2">
-            <Label htmlFor="aluno">Formando</Label>
-            <Select id="aluno" value={alunoId} onChange={(e) => { setAlunoId(e.target.value); setConferindo(false); }}>
-              <option value="">Escolha o formando</option>
-              {(["A", "B"] as const).map((t) => (
-                <optgroup key={t} label={`Grupo V ${t}`}>
-                  {formandos.filter((a) => a.turma === t).map((a) => (
-                    <option key={a.id} value={a.id}>{a.nome}{jaTem.has(a.nome) ? " (já enviado)" : ""}</option>
-                  ))}
-                </optgroup>
-              ))}
-            </Select>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="grid gap-2">
-              <Label htmlFor="resp">Responsável</Label>
-              <Input id="resp" value={responsavel} onChange={(e) => { setResponsavel(e.target.value); setConferindo(false); }} placeholder="Nome de quem recebe" />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="tel">WhatsApp</Label>
-              <Input id="tel" inputMode="tel" value={telefone} onChange={(e) => { setTelefone(formatarTelefone(e.target.value)); setConferindo(false); }} placeholder="(84) 99999-9999" />
-            </div>
-          </div>
-          <div className="grid gap-2">
-            <Label>Quantidade de senhas</Label>
-            <div className="flex items-center gap-3">
-              <Button type="button" variant="outline" size="icon" onClick={() => { setQuantidade((q) => Math.max(1, q - 1)); setConferindo(false); }} aria-label="Menos uma">
-                <Minus />
-              </Button>
-              <span className="w-12 text-center text-2xl font-extrabold text-amadeus-blue">{quantidade}</span>
-              <Button type="button" variant="outline" size="icon" onClick={() => { setQuantidade((q) => Math.min(30, q + 1)); setConferindo(false); }} aria-label="Mais uma">
-                <Plus />
-              </Button>
-            </div>
-          </div>
+    <li className="rounded-xl border border-border/60 bg-white p-4">
+      <p className="font-bold leading-snug">{l.nome}</p>
 
-          {!conferindo ? (
-            <Button type="button" disabled={!valido} onClick={() => setConferindo(true)} className="h-12">
-              <Send /> Gerar e enviar
-            </Button>
-          ) : (
-            <div className="grid gap-3 rounded-xl border border-amadeus-blue/30 bg-amadeus-blue/5 p-4">
-              <p className="text-sm">
-                Enviar <strong>{quantidade === 1 ? "1 senha" : `${quantidade} senhas`}</strong> de <strong>{aluno?.nome}</strong> para{" "}
-                <strong>{responsavel.trim()}</strong>, no WhatsApp <strong>{telefone}</strong>?
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" onClick={enviar} disabled={pendente}>
-                  <Send /> {pendente ? "Enviando..." : "Confirmar e enviar"}
-                </Button>
-                <Button type="button" variant="outline" onClick={() => setConferindo(false)} disabled={pendente}>Voltar</Button>
-              </div>
-            </div>
-          )}
+      {l.envios.map((e) => (
+        <div key={e.id} className="mt-1">
+          {e.enviadoEm && <p className="text-sm text-muted-foreground">{e.responsavel} · {formatarTelefone(e.telefone)}</p>}
+          {e.enviadoEm && <Enviado texto={`Enviado · ${senhas(e.quantidade)} · ${hora(e.enviadoEm)}`} />}
+          {(e.erro || !e.enviadoEm) && <p className="mt-2 text-sm font-semibold text-red-700">{senhas(e.quantidade)} sem enviar{e.erro ? `: ${e.erro}` : ""}</p>}
+          {e.usadas > 0 && <p className="text-xs text-muted-foreground">{e.usadas} de {e.quantidade} já entraram</p>}
+          {!e.enviadoEm && <div className="mt-2 grid gap-2">{quemRecebe}</div>}
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button type="button" size="sm" variant="outline" disabled={!!ocupado || (!e.enviadoEm && !contatoOk)} onClick={() => fazer(e.id, () => reenviar(e.id, e.enviadoEm ? undefined : contato))}>{ocupado === e.id ? "Enviando..." : "Reenviar"}</Button>
+            {e.imagem && <Button asChild size="sm" variant="outline"><a href={e.imagem} target="_blank" rel="noopener noreferrer">Ver senha</a></Button>}
+          </div>
+        </div>
+      ))}
 
-          {aviso && (
-            <p className={`flex items-start gap-2 rounded-xl p-3 text-sm ${aviso.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>
-              {aviso.ok ? <CheckCircle className="mt-0.5 size-4 shrink-0" /> : <AlertCircle className="mt-0.5 size-4 shrink-0" />}
-              {aviso.texto}
-            </p>
-          )}
-        </CardContent>
-      </Card>
-
-      <section>
-        <h2 className="text-lg font-extrabold text-amadeus-blue">
-          Enviadas <span className="font-semibold text-muted-foreground">· {registros.length} famílias, {total} senhas</span>
-        </h2>
-        {registros.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">Nenhuma senha enviada ainda.</p>
-        ) : (
-          <ul className="mt-3 grid gap-2">
-            {registros.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-white p-4">
-                <div className="min-w-0">
-                  <p className="font-bold">{r.aluno}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {r.responsavel} · {formatarTelefone(r.telefone)} · {r.quantidade === 1 ? "1 senha" : `${r.quantidade} senhas`}
-                    {r.usadas > 0 ? ` · ${r.usadas} já entraram` : ""}
-                  </p>
-                  <p className={`text-xs ${r.enviadoEm ? "text-emerald-700" : "text-red-600"}`}>
-                    {r.enviadoEm ? `Enviado em ${hora(r.enviadoEm)}` : `Não enviado${r.erro ? `: ${r.erro}` : ""}`}
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {r.imagens[0] && (
-                    <Button asChild variant="outline" size="sm">
-                      <a href={r.imagens[0]} target="_blank" rel="noopener noreferrer">Ver senha</a>
-                    </Button>
-                  )}
-                  <Button variant="outline" size="sm" onClick={() => denovo(r.id)} disabled={reenviando === r.id}>
-                    <RotateCw /> {reenviando === r.id ? "Reenviando..." : "Reenviar"}
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
+      {aberto ? (
+        <form className="mt-2 grid gap-2" onSubmit={(ev) => {
+          ev.preventDefault();
+          if (valido && !ocupado) fazer("novo", () => gerarEEnviar({ alunoId: l.id, responsavel: contato.nome, telefone: contato.telefone, quantidade: n, mais }));
+        }}>
+          {quemRecebe}
+          <div className="flex gap-2">
+            <Input aria-label={`Quantidade de senhas de ${l.nome}`} inputMode="numeric" placeholder="Quantas senhas" value={qtd} disabled={!!ocupado}
+              onChange={(e) => setQtd(digitos(e.target.value).slice(0, 2))} className="min-w-0 flex-1 text-base" />
+            <Button type="submit" disabled={!valido || !!ocupado}><Send />{ocupado === "novo" ? "Enviando..." : "Enviar"}</Button>
+          </div>
+          {n > 30 && <p className="text-xs text-red-700">No máximo 30 senhas por envio.</p>}
+        </form>
+      ) : !falho && (
+        <button type="button" className="mt-3 text-sm font-semibold text-amadeus-blue underline-offset-2 hover:underline" onClick={() => setMais(true)}>Mais senhas</button>
+      )}
+      {erro && <p className="mt-2 text-sm text-red-700">{erro}</p>}
+    </li>
   );
 }

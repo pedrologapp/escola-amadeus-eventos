@@ -2,6 +2,8 @@ import "server-only";
 
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { nomeBonito } from "@/lib/fotos-infancia";
+import { responsaveisDoAluno } from "@/lib/rematricula-2027-dados";
 import { listarAlunos } from "@/lib/formatura-diario";
 import { amigoDaCrianca } from "@/lib/amigomagico/amigos";
 
@@ -63,62 +65,85 @@ const numeroWhats = (tel: string) => {
   return d.length === 10 || d.length === 11 ? `55${d}` : d;
 };
 
+/** Senha de exemplo do envio de teste: não existe em tickets, então a portaria não aceita. */
+export const SENHA_TESTE = "00000000-0000-4000-8000-000000000000";
+
+const mensagem = (responsavel: string, crianca: string, n: number) => {
+  const primeiro = responsavel.trim().split(/\s+/)[0] ?? "";
+  return (
+    `Olá${primeiro ? `, ${primeiro}` : ""}! Aqui é o Centro Educacional Amadeus.\n\n` +
+    `${n === 1 ? "Segue a senha" : "Seguem as senhas"} da *Formatura do Grupo V* de *${crianca}*: ${n === 1 ? "1 senha" : `${n} senhas, uma imagem para cada pessoa`}. ` +
+    `Na entrada, é só apresentar o QR Code.\n\n` +
+    `*Domingo, 20 de dezembro, às 17h*\nLa Mouette Recepções, R. Jaguarari, 2630, Candelária, Natal`
+  );
+};
+
+/** Uma imagem pelo WhatsApp da escola, registrada em whatsapp_respostas. Devolve "" se foi, ou o motivo da falha. */
+async function enviarImagem(numero: string, texto: string, ticketId: string, nome: string, enviadoPor: string | null): Promise<string> {
+  const chave = process.env.WEBHOOK_CONFIRM_SECRET;
+  if (!chave) return "WEBHOOK_CONFIRM_SECRET não configurada no servidor";
+  let falha = "";
+  try {
+    const r = await fetch(WEBHOOK, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-amadeus-chave": chave },
+      body: JSON.stringify({ chatId: "", telefone: numero, texto, tipo: "imagem", arquivo: { url: linkDaSenha(origemDoSite(), ticketId), nome, tipo: "image/png" } }),
+      signal: AbortSignal.timeout(60_000),
+    });
+    const j = (await r.json().catch(() => ({}))) as { ok?: boolean; detalhe?: string; status?: string };
+    if (!(r.ok && j.ok)) falha = j.status === "sem_whatsapp" ? "esse número não tem WhatsApp" : j.detalhe || (r.ok ? "erro no envio" : `HTTP ${r.status}`);
+  } catch (e) {
+    falha = (e as Error).message;
+  }
+  await createAdminClient().from("whatsapp_respostas").insert({
+    chat_id: `${numero}@c.us`, texto, arquivo_nome: nome, status: falha ? "erro" : "enviado", detalhe: falha || null, enviado_por: enviadoPor,
+  });
+  return falha;
+}
+
+/** (Pedro, 19/12) uma senha de exemplo para o telefone de teste, com a mesma mensagem; não gera senha de verdade. */
+export async function enviarSenhaTeste(telefone: string, enviadoPor: string | null): Promise<{ ok: true } | { ok: false; erro: string }> {
+  const falha = await enviarImagem(numeroWhats(telefone), mensagem("", "Nome do Formando (teste)", 1), SENHA_TESTE, "senha-teste-formatura.png", enviadoPor);
+  return falha ? { ok: false, erro: `Não foi enviado (${falha.slice(0, 120)}).` } : { ok: true };
+}
+
 /**
  * Manda as senhas de uma inscrição: a primeira imagem leva o texto, as outras só "Senha 2 de 3".
- * Marca qrcode_enviado_em (ou qrcode_erro) na inscrição e registra cada envio em whatsapp_respostas.
+ * Marca qrcode_enviado_em (ou qrcode_erro) na inscrição.
  */
 export async function enviarSenhas(inscricaoId: string, enviadoPor: string | null): Promise<{ ok: true } | { ok: false; erro: string }> {
-  const chave = process.env.WEBHOOK_CONFIRM_SECRET;
-  if (!chave) return { ok: false, erro: "WEBHOOK_CONFIRM_SECRET não configurada no servidor." };
   const db = createAdminClient();
   const { data: ins } = await db.from("inscricoes").select("id, responsavel_nome, telefone, evento_id").eq("id", inscricaoId).maybeSingle();
   if (!ins || ins.evento_id !== EVENTO_FORMATURA) return { ok: false, erro: "Registro não encontrado." };
-  const { data: tks } = await db.from("tickets").select("id, ordem, aluno_nome").eq("inscricao_id", inscricaoId).neq("status", "cancelado").order("ordem");
-  const tickets = tks ?? [];
+  const { data } = await db.from("tickets").select("id, ordem, aluno_nome").eq("inscricao_id", inscricaoId).neq("status", "cancelado").order("ordem");
+  const tickets = data ?? [];
   if (!tickets.length) return { ok: false, erro: "Esse registro não tem senhas." };
   const numero = numeroWhats(String(ins.telefone ?? ""));
   if (numero.length < 12) return { ok: false, erro: "Número de WhatsApp inválido." };
 
-  const primeiro = String(ins.responsavel_nome ?? "").trim().split(/\s+/)[0] ?? "";
-  const crianca = String(tickets[0].aluno_nome ?? "");
   const n = tickets.length;
-  const abertura =
-    `Olá${primeiro ? `, ${primeiro}` : ""}! Aqui é o Centro Educacional Amadeus.\n\n` +
-    `Seguem as senhas da *Formatura do Grupo V* de *${crianca}*: ${n === 1 ? "1 senha" : `${n} senhas, uma imagem para cada pessoa`}. ` +
-    `Na entrada, é só apresentar o QR Code.\n\n` +
-    `*Domingo, 20 de dezembro, às 17h*\nLa Mouette Recepções, R. Jaguarari, 2630, Candelária, Natal`;
-
-  const origem = origemDoSite();
-  let falha = "";
   for (const [i, t] of tickets.entries()) {
-    const texto = i === 0 ? abertura : n > 1 ? `Senha ${t.ordem} de ${n}` : "";
-    let ok = false;
-    let detalhe = "";
-    try {
-      const r = await fetch(WEBHOOK, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-amadeus-chave": chave },
-        body: JSON.stringify({
-          chatId: "", telefone: numero, texto, tipo: "imagem",
-          arquivo: { url: linkDaSenha(origem, t.id), nome: `senha-${t.ordem}-formatura.png`, tipo: "image/png" },
-        }),
-        signal: AbortSignal.timeout(60_000),
-      });
-      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; detalhe?: string; status?: string };
-      ok = r.ok && !!j.ok;
-      detalhe = j.status === "sem_whatsapp" ? "esse número não tem WhatsApp" : j.detalhe || (r.ok ? "" : `HTTP ${r.status}`);
-    } catch (e) {
-      detalhe = (e as Error).message;
+    const texto = i === 0 ? mensagem(String(ins.responsavel_nome ?? ""), String(t.aluno_nome ?? ""), n) : `Senha ${t.ordem} de ${n}`;
+    const falha = await enviarImagem(numero, texto, t.id, `senha-${t.ordem}-formatura.png`, enviadoPor);
+    if (falha) {
+      const erro = n > 1 ? `parou na senha ${i + 1} de ${n}: ${falha}` : falha;
+      await db.from("inscricoes").update({ qrcode_erro: erro.slice(0, 300) }).eq("id", inscricaoId);
+      return { ok: false, erro: `Não foi enviado (${erro.slice(0, 160)}).` };
     }
-    await db.from("whatsapp_respostas").insert({
-      chat_id: `${numero}@c.us`, texto, arquivo_nome: `senha-${t.ordem}-formatura.png`, status: ok ? "enviado" : "erro", detalhe: detalhe || null, enviado_por: enviadoPor,
-    });
-    if (!ok) { falha = detalhe || "erro no envio"; break; }
-  }
-  if (falha) {
-    await db.from("inscricoes").update({ qrcode_erro: falha.slice(0, 300) }).eq("id", inscricaoId);
-    return { ok: false, erro: `Não foi enviado (${falha.slice(0, 120)}).` };
   }
   await db.from("inscricoes").update({ qrcode_enviado_em: new Date().toISOString(), qrcode_erro: null }).eq("id", inscricaoId);
   return { ok: true };
+}
+
+export interface Contato { nome: string; telefone: string }
+
+/** Responsáveis com celular de cada formando, do Activesoft (pelo id do aluno lá). Sem resposta, a lista vem vazia e a tela aceita digitar. */
+export async function contatosDosFormandos(ids: string[]): Promise<Map<string, Contato[]>> {
+  const { data } = await createAdminClient().from("alunos").select("id, erp_aluno_id").in("id", ids);
+  const pares = await Promise.all((data ?? []).map(async (a) => {
+    const erp = Number(a.erp_aluno_id);
+    const r = erp ? await responsaveisDoAluno(erp).catch(() => []) : [];
+    return [String(a.id), r.map((x) => ({ nome: nomeBonito(x.nome), telefone: x.telefone }))] as const;
+  }));
+  return new Map(pares);
 }
