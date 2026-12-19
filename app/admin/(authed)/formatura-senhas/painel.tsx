@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -54,13 +54,39 @@ export function ListaSenhas({ linhas }: { linhas: Linha[] }) {
   );
 }
 
+/** (Pedro, 19/12) antes de enviar, uma janela mostra a quantidade para a pessoa confirmar. */
+function Confirmar({ n, aluno, quem, telefone, aoConfirmar, aoFechar }: {
+  n: number; aluno: string; quem: string; telefone: string; aoConfirmar: () => void; aoFechar: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { ref.current?.showModal(); }, []);
+  return (
+    <dialog ref={ref} onClose={aoFechar} onClick={(e) => { if (e.target === ref.current) aoFechar(); }} aria-label="Confirmar o envio"
+      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-white p-0 shadow-2xl backdrop:bg-[#0b1222]/60">
+      <div className="p-6 text-center">
+        <p className="text-sm font-semibold text-muted-foreground">Você vai enviar</p>
+        <p className="mt-1 text-6xl font-extrabold leading-none text-amadeus-blue">{n}</p>
+        <p className="mt-1 text-xl font-extrabold text-amadeus-blue">{n === 1 ? "senha" : "senhas"}</p>
+        <p className="mt-4 font-bold leading-snug">{aluno}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{quem ? `${quem} · ` : ""}{formatarTelefone(telefone)}</p>
+        <div className="mt-6 grid grid-cols-2 gap-2">
+          <Button type="button" variant="outline" onClick={aoFechar}>Corrigir</Button>
+          <Button type="button" onClick={aoConfirmar}>Confirmar</Button>
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
 function Teste() {
   const [telefone, setTelefone] = useState("");
   const [qtd, setQtd] = useState("");
   const n = Number(qtd);
   const [enviando, setEnviando] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
   const [r, setR] = useState<Resultado | null>(null);
   async function enviar() {
+    setConfirmando(false);
     setEnviando(true);
     setR(null);
     setR(await tentar(() => enviarTeste(telefone, n)));
@@ -74,8 +100,9 @@ function Teste() {
       <div className="mt-2 flex gap-2">
         <Input aria-label="Quantidade de senhas de teste" inputMode="numeric" placeholder="Quantas senhas" value={qtd} disabled={enviando} className="min-w-0 flex-1 bg-white text-base"
           onChange={(e) => { setQtd(digitos(e.target.value).slice(0, 2)); setR(null); }} />
-        <Button type="button" variant="outline" onClick={enviar} disabled={enviando || !telefoneOk(telefone) || n < 1 || n > 10}>{enviando ? "Enviando..." : "Enviar teste"}</Button>
+        <Button type="button" variant="outline" onClick={() => setConfirmando(true)} disabled={enviando || !telefoneOk(telefone) || n < 1 || n > 10}>{enviando ? "Enviando..." : "Enviar teste"}</Button>
       </div>
+      {confirmando && <Confirmar n={n} aluno="Aluno Teste" quem="" telefone={telefone} aoConfirmar={enviar} aoFechar={() => setConfirmando(false)} />}
       {r?.ok ? <Enviado texto={r.mensagem} /> : <p className={`mt-2 text-xs ${r ? "text-red-700" : "text-muted-foreground"}`}>{r ? r.erro : "Chega igual ao das famílias (até 10 senhas), mas não vale na entrada."}</p>}
     </div>
   );
@@ -95,6 +122,7 @@ function LinhaFormando({ l }: { l: Linha }) {
   const [telefone, setTelefone] = useState(usado < 0 && falho ? formatarTelefone(falho.telefone) : "");
   const [qtd, setQtd] = useState("");
   const [mais, setMais] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -149,7 +177,7 @@ function LinhaFormando({ l }: { l: Linha }) {
       {aberto ? (
         <form className="mt-2 grid gap-2" onSubmit={(ev) => {
           ev.preventDefault();
-          if (valido && !ocupado) fazer("novo", () => gerarEEnviar({ alunoId: l.id, responsavel: contato.nome, telefone: contato.telefone, quantidade: n, mais }));
+          if (valido && !ocupado) setConfirmando(true);
         }}>
           {quemRecebe}
           <div className="flex gap-2">
@@ -161,6 +189,12 @@ function LinhaFormando({ l }: { l: Linha }) {
         </form>
       ) : !falho && (
         <button type="button" className="mt-3 text-sm font-semibold text-amadeus-blue underline-offset-2 hover:underline" onClick={() => setMais(true)}>Mais senhas</button>
+      )}
+      {confirmando && (
+        <Confirmar n={n} aluno={l.nome} quem={contato.nome} telefone={contato.telefone} aoFechar={() => setConfirmando(false)} aoConfirmar={() => {
+          setConfirmando(false);
+          fazer("novo", () => gerarEEnviar({ alunoId: l.id, responsavel: contato.nome, telefone: contato.telefone, quantidade: n, mais }));
+        }} />
       )}
       {erro && <p className="mt-2 text-sm text-red-700">{erro}</p>}
     </li>
