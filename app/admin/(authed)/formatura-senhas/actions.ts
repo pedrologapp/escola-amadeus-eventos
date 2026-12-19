@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { EVENTO_FORMATURA, TIPO_SENHA, enviarSenhaTeste, enviarSenhas, formandos, novoToken } from "@/lib/formatura-senhas";
+import { EVENTO_FORMATURA, TIPO_SENHA, enviarSenhas, enviarSenhasTeste, formandos, novoToken } from "@/lib/formatura-senhas";
 
 export type Resultado = { ok: true; mensagem: string } | { ok: false; erro: string };
 
@@ -91,12 +91,14 @@ export async function reenviar(inscricaoId: string, contato?: { nome: string; te
   return r.ok ? { ok: true, mensagem: "Senhas reenviadas." } : { ok: false, erro: r.erro };
 }
 
-/** Uma senha de exemplo para o telefone de teste (não vale na entrada). */
-export async function enviarTeste(telefone: string): Promise<Resultado> {
+/** Senhas de exemplo do "Aluno Teste" para o telefone de teste (não valem na entrada). */
+export async function enviarTeste(telefone: string, quantidade: number): Promise<Resultado> {
   const email = await quem();
   if (!email) return { ok: false, erro: "Sua sessão expirou. Entre de novo." };
   const tel = String(telefone ?? "").replace(/\D/g, "");
   if (tel.length !== 10 && tel.length !== 11) return { ok: false, erro: "Número com DDD, ex.: (84) 99999-9999." };
-  const r = await enviarSenhaTeste(tel, email);
-  return r.ok ? { ok: true, mensagem: "Teste enviado" } : r;
+  const n = Math.floor(Number(quantidade));
+  if (!(n >= 1 && n <= 10)) return { ok: false, erro: "No teste, de 1 a 10 senhas." };
+  const r = await enviarSenhasTeste(tel, n, email);
+  return r.ok ? { ok: true, mensagem: `Enviado · ${n === 1 ? "1 senha" : `${n} senhas`} de teste` } : r;
 }

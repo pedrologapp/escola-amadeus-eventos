@@ -56,23 +56,27 @@ export function ListaSenhas({ linhas }: { linhas: Linha[] }) {
 
 function Teste() {
   const [telefone, setTelefone] = useState("");
+  const [qtd, setQtd] = useState("");
+  const n = Number(qtd);
   const [enviando, setEnviando] = useState(false);
   const [r, setR] = useState<Resultado | null>(null);
   async function enviar() {
     setEnviando(true);
     setR(null);
-    setR(await tentar(() => enviarTeste(telefone)));
+    setR(await tentar(() => enviarTeste(telefone, n)));
     setEnviando(false);
   }
   return (
     <div className="mt-5 rounded-xl border border-dashed border-amadeus-blue/40 bg-amadeus-blue/5 p-4">
-      <label htmlFor="teste" className="text-sm font-bold text-amadeus-blue">Telefone de teste</label>
-      <div className="mt-2 flex gap-2">
-        <Input id="teste" inputMode="tel" placeholder="(84) 99999-9999" value={telefone} className="min-w-0 flex-1 bg-white text-base"
+      <p className="text-sm font-bold text-amadeus-blue">Aluno Teste</p>
+        <Input aria-label="Telefone de teste" inputMode="tel" placeholder="Telefone de teste" value={telefone} disabled={enviando} className="mt-2 bg-white text-base"
           onChange={(e) => { setTelefone(formatarTelefone(e.target.value)); setR(null); }} />
-        <Button type="button" variant="outline" onClick={enviar} disabled={enviando || !telefoneOk(telefone)}>{enviando ? "Enviando..." : "Enviar teste"}</Button>
+      <div className="mt-2 flex gap-2">
+        <Input aria-label="Quantidade de senhas de teste" inputMode="numeric" placeholder="Quantas senhas" value={qtd} disabled={enviando} className="min-w-0 flex-1 bg-white text-base"
+          onChange={(e) => { setQtd(digitos(e.target.value).slice(0, 2)); setR(null); }} />
+        <Button type="button" variant="outline" onClick={enviar} disabled={enviando || !telefoneOk(telefone) || n < 1 || n > 10}>{enviando ? "Enviando..." : "Enviar teste"}</Button>
       </div>
-      {r?.ok ? <Enviado texto={r.mensagem} /> : <p className={`mt-2 text-xs ${r ? "text-red-700" : "text-muted-foreground"}`}>{r ? r.erro : "Chega uma senha de exemplo, que não vale na entrada."}</p>}
+      {r?.ok ? <Enviado texto={r.mensagem} /> : <p className={`mt-2 text-xs ${r ? "text-red-700" : "text-muted-foreground"}`}>{r ? r.erro : "Chega igual ao das famílias (até 10 senhas), mas não vale na entrada."}</p>}
     </div>
   );
 }

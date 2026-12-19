@@ -65,8 +65,11 @@ const numeroWhats = (tel: string) => {
   return d.length === 10 || d.length === 11 ? `55${d}` : d;
 };
 
-/** Senha de exemplo do envio de teste: não existe em tickets, então a portaria não aceita. */
-export const SENHA_TESTE = "00000000-0000-4000-8000-000000000000";
+/** Senhas de exemplo do envio de teste: não existem em tickets, então a portaria não aceita. O id leva "senha i de n". */
+export const ALUNO_TESTE = "Aluno Teste";
+const PREFIXO_TESTE = "00000000-0000-4000-8000-00000000";
+const idDeTeste = (i: number, n: number) => PREFIXO_TESTE + String(i).padStart(2, "0") + String(n).padStart(2, "0");
+export const lerIdDeTeste = (id: string) => (id.startsWith(PREFIXO_TESTE) ? { ordem: Number(id.slice(-4, -2)), total: Number(id.slice(-2)) } : null);
 
 const mensagem = (responsavel: string, crianca: string, n: number) => {
   const primeiro = responsavel.trim().split(/\s+/)[0] ?? "";
@@ -101,10 +104,14 @@ async function enviarImagem(numero: string, texto: string, ticketId: string, nom
   return falha;
 }
 
-/** (Pedro, 19/12) uma senha de exemplo para o telefone de teste, com a mesma mensagem; não gera senha de verdade. */
-export async function enviarSenhaTeste(telefone: string, enviadoPor: string | null): Promise<{ ok: true } | { ok: false; erro: string }> {
-  const falha = await enviarImagem(numeroWhats(telefone), mensagem("", "Nome do Formando (teste)", 1), SENHA_TESTE, "senha-teste-formatura.png", enviadoPor);
-  return falha ? { ok: false, erro: `Não foi enviado (${falha.slice(0, 120)}).` } : { ok: true };
+/** (Pedro, 19/12) senhas de exemplo do "Aluno Teste" para o telefone de teste, iguais às de verdade; não geram tickets. */
+export async function enviarSenhasTeste(telefone: string, n: number, enviadoPor: string | null): Promise<{ ok: true } | { ok: false; erro: string }> {
+  for (let i = 1; i <= n; i++) {
+    const texto = i === 1 ? mensagem("", ALUNO_TESTE, n) : `Senha ${i} de ${n}`;
+    const falha = await enviarImagem(numeroWhats(telefone), texto, idDeTeste(i, n), `senha-teste-${i}.png`, enviadoPor);
+    if (falha) return { ok: false, erro: `Parou na senha ${i} de ${n} (${falha.slice(0, 120)}).` };
+  }
+  return { ok: true };
 }
 
 /**
