@@ -76,7 +76,7 @@ export async function GET(req: NextRequest) {
             </div>
           </div>
           <div style={{ display: "flex", marginTop: 22, fontFamily: "SC", fontWeight: 500, fontSize: 30, letterSpacing: 5, color: AZUL }}>
-            {total > 1 ? `Senha ${t.ordem} de ${total}` : "Senha única"}
+            {`Senha ${t.ordem} de ${total}`}
           </div>
           <div style={{ display: "flex", marginTop: 4, fontFamily: "Garamond", fontStyle: "italic", fontSize: 27, color: AZUL_T }}>
             Apresente este QR Code na entrada. Vale para uma pessoa.

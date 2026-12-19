@@ -82,7 +82,7 @@ const mensagem = (responsavel: string, crianca: string, n: number) => {
 };
 
 /** Uma imagem pelo WhatsApp da escola, registrada em whatsapp_respostas. Devolve "" se foi, ou o motivo da falha. */
-async function enviarImagem(numero: string, texto: string, ticketId: string, nome: string, enviadoPor: string | null): Promise<string> {
+async function enviarImagem(numero: string, texto: string, arquivo: { url: string; nome: string; tipo: string }, enviadoPor: string | null): Promise<string> {
   const chave = process.env.WEBHOOK_CONFIRM_SECRET;
   if (!chave) return "WEBHOOK_CONFIRM_SECRET não configurada no servidor";
   let falha = "";
@@ -90,7 +90,7 @@ async function enviarImagem(numero: string, texto: string, ticketId: string, nom
     const r = await fetch(WEBHOOK, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-amadeus-chave": chave },
-      body: JSON.stringify({ chatId: "", telefone: numero, texto, tipo: "imagem", arquivo: { url: linkDaSenha(origemDoSite(), ticketId), nome, tipo: "image/png" } }),
+      body: JSON.stringify({ chatId: "", telefone: numero, texto, tipo: "imagem", arquivo }),
       signal: AbortSignal.timeout(60_000),
     });
     const j = (await r.json().catch(() => ({}))) as { ok?: boolean; detalhe?: string; status?: string };
@@ -99,23 +99,37 @@ async function enviarImagem(numero: string, texto: string, ticketId: string, nom
     falha = (e as Error).message;
   }
   await createAdminClient().from("whatsapp_respostas").insert({
-    chat_id: `${numero}@c.us`, texto, arquivo_nome: nome, status: falha ? "erro" : "enviado", detalhe: falha || null, enviado_por: enviadoPor,
+    chat_id: `${numero}@c.us`, texto, arquivo_nome: arquivo.nome, status: falha ? "erro" : "enviado", detalhe: falha || null, enviado_por: enviadoPor,
   });
   return falha;
 }
 
+/**
+ * (Pedro, 19/12: "a primeira senha está ficando junto com o texto; poderiam vir as senhas separadas") primeiro a imagem de
+ * abertura "Formatura Grupo V 2026" com o texto, depois cada senha sozinha, "Senha 1 de 4"... Devolve "" ou onde parou.
+ */
+async function enviarSequencia(telefone: string, texto: string, tickets: { id: string; ordem: number }[], enviadoPor: string | null): Promise<string> {
+  const numero = numeroWhats(telefone);
+  const capa = { url: `${origemDoSite()}/formatura-senha/capa.jpg`, nome: "formatura-grupo-v-2026.jpg", tipo: "image/jpeg" };
+  const falhaCapa = await enviarImagem(numero, texto, capa, enviadoPor);
+  if (falhaCapa) return falhaCapa;
+  for (const t of tickets) {
+    const arquivo = { url: linkDaSenha(origemDoSite(), t.id), nome: `senha-${t.ordem}-formatura.png`, tipo: "image/png" };
+    const falha = await enviarImagem(numero, `Senha ${t.ordem} de ${tickets.length}`, arquivo, enviadoPor);
+    if (falha) return `parou na senha ${t.ordem} de ${tickets.length}: ${falha}`;
+  }
+  return "";
+}
+
 /** (Pedro, 19/12) senhas de exemplo do "Aluno Teste" para o telefone de teste, iguais às de verdade; não geram tickets. */
 export async function enviarSenhasTeste(telefone: string, n: number, enviadoPor: string | null): Promise<{ ok: true } | { ok: false; erro: string }> {
-  for (let i = 1; i <= n; i++) {
-    const texto = i === 1 ? mensagem("", ALUNO_TESTE, n) : `Senha ${i} de ${n}`;
-    const falha = await enviarImagem(numeroWhats(telefone), texto, idDeTeste(i, n), `senha-teste-${i}.png`, enviadoPor);
-    if (falha) return { ok: false, erro: `Parou na senha ${i} de ${n} (${falha.slice(0, 120)}).` };
-  }
-  return { ok: true };
+  const tickets = Array.from({ length: n }, (_, i) => ({ id: idDeTeste(i + 1, n), ordem: i + 1 }));
+  const falha = await enviarSequencia(telefone, mensagem("", ALUNO_TESTE, n), tickets, enviadoPor);
+  return falha ? { ok: false, erro: `Não foi enviado (${falha.slice(0, 160)}).` } : { ok: true };
 }
 
 /**
- * Manda as senhas de uma inscrição: a primeira imagem leva o texto, as outras só "Senha 2 de 3".
+ * Manda a abertura e as senhas de uma inscrição.
  * Marca qrcode_enviado_em (ou qrcode_erro) na inscrição.
  */
 export async function enviarSenhas(inscricaoId: string, enviadoPor: string | null): Promise<{ ok: true } | { ok: false; erro: string }> {
@@ -128,15 +142,11 @@ export async function enviarSenhas(inscricaoId: string, enviadoPor: string | nul
   const numero = numeroWhats(String(ins.telefone ?? ""));
   if (numero.length < 12) return { ok: false, erro: "Número de WhatsApp inválido." };
 
-  const n = tickets.length;
-  for (const [i, t] of tickets.entries()) {
-    const texto = i === 0 ? mensagem(String(ins.responsavel_nome ?? ""), String(t.aluno_nome ?? ""), n) : `Senha ${t.ordem} de ${n}`;
-    const falha = await enviarImagem(numero, texto, t.id, `senha-${t.ordem}-formatura.png`, enviadoPor);
-    if (falha) {
-      const erro = n > 1 ? `parou na senha ${i + 1} de ${n}: ${falha}` : falha;
-      await db.from("inscricoes").update({ qrcode_erro: erro.slice(0, 300) }).eq("id", inscricaoId);
-      return { ok: false, erro: `Não foi enviado (${erro.slice(0, 160)}).` };
-    }
+  const texto = mensagem(String(ins.responsavel_nome ?? ""), String(tickets[0].aluno_nome ?? ""), tickets.length);
+  const falha = await enviarSequencia(String(ins.telefone), texto, tickets, enviadoPor);
+  if (falha) {
+    await db.from("inscricoes").update({ qrcode_erro: falha.slice(0, 300) }).eq("id", inscricaoId);
+    return { ok: false, erro: `Não foi enviado (${falha.slice(0, 160)}).` };
   }
   await db.from("inscricoes").update({ qrcode_enviado_em: new Date().toISOString(), qrcode_erro: null }).eq("id", inscricaoId);
   return { ok: true };
