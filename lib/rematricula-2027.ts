@@ -67,14 +67,14 @@ export const TABELA_2026: Record<Segmento, number> = { maternal: 520, grupo: 520
  */
 export const MATERIAL_ESCOLAR: Record<Segmento, number> = { maternal: 370, grupo: 370, ef1: 65, ef2: 55 };
 
-/** Tabela do fardamento (loja da escola): [peça, cartão, Pix ou espécie]. Os shorts vão só até o 5º ano. */
+/** Tabela do fardamento 2027 (loja da escola, Pedro 22/12/2026): [peça, cartão, Pix ou espécie]. Shorts só até o 5º ano. */
 const FARDAMENTO: { peca: string; cartao: number; pix: number; ate5?: boolean }[] = [
-  { peca: "Camisa do dia a dia, gola V", cartao: 86.2, pix: 82.5 },
-  { peca: "Camisa suéter, gola V", cartao: 72.9, pix: 69.3 },
-  { peca: "Short masculino", cartao: 86.2, pix: 82.5, ate5: true },
-  { peca: "Short/saia feminino", cartao: 94.8, pix: 89.5, ate5: true },
-  { peca: "Calça unissex", cartao: 123.4, pix: 118 },
-  { peca: "Agasalho", cartao: 159, pix: 150 },
+  { peca: "Camisa do dia a dia, gola V", cartao: 90, pix: 86 },
+  { peca: "Camisa suéter, gola V", cartao: 76.5, pix: 72.3 },
+  { peca: "Short masculino", cartao: 90, pix: 86, ate5: true },
+  { peca: "Short/saia feminino", cartao: 99.5, pix: 93.9, ate5: true },
+  { peca: "Calça unissex", cartao: 129.5, pix: 123.9 },
+  { peca: "Agasalho", cartao: 165, pix: 156.5 },
 ];
 export const fardamentoDe = (s: Segmento) => FARDAMENTO.filter((f) => !(f.ate5 && s === "ef2"));
 export const NOTA_FARDAMENTO = "Parcelamos a partir de R$ 100,00 em 2x e, acima de R$ 150,00, em 3x. A troca é feita em até 1 dia útil.";
